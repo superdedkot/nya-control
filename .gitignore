@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.astraplugin
+tools/*.exe
+*.log
+*-probe.json
+validation.json
+/.astra-venv.json
+/*-comparison.json
+/presentmon-recovery.json
+/presentmon-standard.txt
+/presentmon-minimal.txt
+/etw-sessions.txt
+*.etl
+recordings/
+.env
+.env.*

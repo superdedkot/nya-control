@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru" class="ui-scrollbar-visible">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nya Control</title>
+  <script src="http://astra-plugin.localhost/bridge/astra-bridge.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="masthead"><div><p class="eyebrow">Мониторинг системы</p><h1><img src="icon.svg" width="40" height="40" alt=""> Nya Control <small>Экспериментальный</small></h1><p class="muted">Процессор, видеокарты и кадры — в одном месте.</p></div><p id="status" class="connection" role="status">Подключение к Astra…</p></header>
+  <section class="activity"><div class="section-heading"><h2>Активное приложение</h2><div class="monitor-field"><label for="monitor">Монитор</label> <select id="monitor" disabled></select></div></div>
+    <div class="fps"><strong id="fps">—</strong><span>кадров в секунду · FPS</span></div>
+    <p class="muted">Номера — порядок дисплеев в этом списке, они могут отличаться от «Определить» в Windows. Выбирайте по названию. Дублируемые выходы показывают один рабочий стол и отслеживают одно активное окно. Разрешение указано в пикселях текущего рабочего режима, без уменьшения из-за масштаба интерфейса.</p>
+    <p id="fps-permission-warning" class="permission-warning" role="alert" hidden>Для измерения FPS нужны права администратора. Полностью закройте Astra, включая значок в трее, и запустите её заново через «Запуск от имени администратора». При обычном автозапуске после перезагрузки эти права не сохраняются.</p>
+    <div class="settings-grid"><div class="setting"><label class="switch-row"><input id="overlay-toggle" type="checkbox" role="switch"><span>Виджет поверх окон</span></label>
+    <p id="overlay-status" role="status"></p>
+    <label class="switch-row"><input id="overlay-locked" type="checkbox" role="switch"><span>🔒 Зафиксировать виджет</span></label>
+    <p class="muted">Мышь проходит сквозь зафиксированное окно — оно не мешает игре. Для перемещения снимите фиксацию здесь.</p>
+    <details id="overlay-options"><summary>Настроить виджет</summary>
+      <p class="muted">По умолчанию — только FPS. Изменения применяются сразу и сохраняются.</p>
+      <div class="overlay-options-grid">
+        <label><input id="overlay-fps" type="checkbox" checked> FPS</label>
+        <label><input id="overlay-frame" type="checkbox"> Время кадра и GPU Busy</label>
+        <label><input id="overlay-cpu" type="checkbox"> CPU: нагрузка и температура</label>
+        <label><input id="overlay-process" type="checkbox"> CPU активного процесса</label>
+        <label><input id="overlay-ram" type="checkbox"> Оперативная память</label>
+        <label><input id="overlay-cores" type="checkbox"> Все ядра и потоки</label>
+        <label><input id="overlay-gpu" type="checkbox"> GPU: нагрузка и температура</label>
+        <label><input id="overlay-vram" type="checkbox"> Видеопамять</label>
+        <label><input id="overlay-clocks" type="checkbox"> Частоты и мощность GPU</label>
+      </div>
+      <label class="monitor-field">Непрозрачность <select id="overlay-opacity"><option value="40">40%</option><option value="60">60%</option><option value="75">75%</option><option value="90" selected>90%</option><option value="100">100%</option></select></label>
+      <p id="overlay-settings-status" class="muted" role="status"></p>
+    </details>
+    </div><div class="setting"><label class="switch-row"><input id="recording-toggle" type="checkbox" role="switch"><span>Запись показателей</span></label>
+    <p id="recording-status" role="status"></p>
+    <details><summary>О локальном журнале</summary><p class="muted">JSONL раз в секунду: CPU и все потоки, процесс активного окна, GPU/VRAM, датчики, RAM и FPS. До 5 файлов по 10 МиБ, старые записи удаляются автоматически. Запись работает при закрытой вкладке, пока работает плагин.</p></details></div></div>
+    <p id="frame-metrics"></p>
+    <details class="help"><summary>Как читать показатели и использовать виджет</summary><p class="muted">Время кадра — средний интервал отправки кадров, не задержка ввода. GPU Busy из PresentMon может быть неточным, особенно при аппаратном планировании GPU; это не доказательство причины ограничения FPS.</p>
+    <p class="muted">Снимите фиксацию в плагине, чтобы перетащить виджет за любую его часть. Он не забирает фокус игры. Скрыть — переключателем виджета. Для игры используйте оконный режим или «без рамки»; эксклюзивный полный экран может скрывать виджет.</p>
+    </details><p id="active">Ожидание окна…</p><p id="fps-status" role="status"></p>
+    <details><summary>Диагностика счётчика кадров</summary><p id="fps-diagnostic"></p><p>Для проверки оставьте игру активной на выбранном мониторе не менее 10 секунд. Просмотр Astra на другом мониторе не должен перехватывать фокус игры.</p></details>
+    <p class="muted">Как часто приложение отправляет новые кадры. Это не частота обновления монитора. Если приложение создаёт несколько потоков кадров, учитывается самый активный. После переключения в Astra активным становится окно Astra, а не игра.</p>
+  </section>
+  <section><h2>Процессор</h2><p id="cpu-status" role="status"></p><div id="cpu-summary"></div><p id="cpu-temperature"></p><p id="cpu-topology"></p><p class="muted">T1 и T2 — равноправные логические потоки одного физического ядра, а не «сильный» и «слабый». Показана занятость всех программ, не только игры. Один поток около 100% при свободных остальных может ограничивать FPS, но не доказывает причину: главный поток игры может также перемещаться между ядрами.</p><div id="cpu" class="grid"></div></section>
+  <section><h2>Оперативная память</h2><p id="ram-status" role="status"></p><div id="ram"></div><p class="muted">Память, занятая Windows и всеми программами. Доступная память включает кэш, который Windows может освободить.</p></section>
+  <section><h2>Видеокарты</h2><p id="gpu-status" role="status"></p><div id="gpu" class="grid"></div><p class="muted">Нагрузка — занятость самого загруженного блока видеокарты. Разные блоки работают параллельно, поэтому их проценты не складываются. Высокая загрузка сама по себе не означает неисправность.</p></section>
+</main>
+</body></html>

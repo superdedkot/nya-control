@@ -1,0 +1,19 @@
+[plugin]
+id = "nya-control"
+name = "Nya Control"
+version = "0.1.0"
+min_astra_version = "0.2.7"
+description = "Per-thread CPU, GPU engines and foreground application FPS monitoring for Windows."
+author = "Доктор Кот"
+license = "MIT"
+
+[entry]
+command = "python"
+args = ["-m", "src.plugin"]
+runtimes = ["python"]
+
+[capabilities]
+ui_contributions = true
+
+[platform]
+os = ["windows"]
