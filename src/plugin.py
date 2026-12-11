@@ -13,6 +13,7 @@ from .sensors import Sensors
 from .summary import cpu_summary
 from .recording import Recording
 from .process_usage import ProcessUsage
+from .restart import restart_as_admin
 
 
 class Collector:
@@ -121,6 +122,7 @@ class NyaControl(Plugin):
     def __init__(self, collector=None):
         super().__init__()
         self.collector = collector
+        self.restart_pending = False
 
     async def get_ui_contributions(self):
         return [replace(page, transparent=True) for page in await super().get_ui_contributions()]
@@ -159,6 +161,18 @@ class NyaControl(Plugin):
             raise RuntimeError('Сборщик не запущен')
         self.collector.select(monitor)
         return {'selected': monitor}
+
+    @ui_call
+    async def restart_as_admin(self):
+        if not self.collector or not self.collector.fps.snapshot()['permissionDenied']:
+            raise RuntimeError('Astra можно перезапустить этой кнопкой только при отказе в доступе к FPS.')
+        if self.restart_pending:
+            raise RuntimeError('Запрос перезапуска уже выполняется.')
+        self.restart_pending = True
+        try:
+            return await asyncio.to_thread(restart_as_admin)
+        finally:
+            self.restart_pending = False
 
     async def on_shutdown(self):
         if self.collector:

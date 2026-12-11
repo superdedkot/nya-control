@@ -52,5 +52,6 @@ class UiTests(unittest.TestCase):
         page = (ROOT / 'index.html').read_text(encoding='utf-8')
         warning = re.search(r'<div\b[^>]*id="fps-permission-warning"[^>]*\bhidden\b[^>]*>(.*?)</div>', page, re.S)
         self.assertIsNotNone(warning)
+        self.assertRegex(warning[1], r'<button id="fps-restart" type="button"')
         self.assertRegex(warning[1], r'<details id="fps-restart-help">\s*<summary>Как перезапустить Astra от администратора</summary>')
         self.assertIn('значок в трее', warning[1])

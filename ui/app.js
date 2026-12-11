@@ -186,6 +186,21 @@ $('recording-toggle').addEventListener('change', async () => {
     $('recording-status').textContent = result.error || result.path || result.folder;
   } catch (error) { $('recording-status').textContent = String(error); }
 });
+$('fps-restart').addEventListener('click', async () => {
+  const button = $('fps-restart');
+  if (button.disabled || $('fps-permission-warning').hidden) return;
+  const status = $('fps-restart-status');
+  button.disabled = true;
+  status.textContent = 'Подтвердите запрос Windows…';
+  try {
+    const result = await astra.callBackend('restart_as_admin', {});
+    status.textContent = result.accepted ? 'Запрос принят. Ожидаем перезапуск Astra…' : 'Перезапуск отменён. Astra продолжает работать.';
+  } catch (error) {
+    status.textContent = `Не удалось запросить перезапуск: ${error}`;
+  } finally {
+    button.disabled = false;
+  }
+});
 async function poll() {
   if (stopped) return;
   try {

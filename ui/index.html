@@ -16,6 +16,9 @@
     <p class="muted">Номера — порядок дисплеев в этом списке, они могут отличаться от «Определить» в Windows. Выбирайте по названию. Дублируемые выходы показывают один рабочий стол и отслеживают одно активное окно. Разрешение указано в пикселях текущего рабочего режима, без уменьшения из-за масштаба интерфейса.</p>
     <div id="fps-permission-warning" class="permission-warning" hidden>
       <p role="status">Windows не разрешила сбор FPS. CPU, GPU, память и виджет продолжают работать без FPS.</p>
+      <p id="fps-restart-note">Astra закроется и запустится с повышенными правами после подтверждения Windows. Текущие операции могут прерваться.</p>
+      <button id="fps-restart" type="button" aria-describedby="fps-restart-note">Да, перезапустить от администратора</button>
+      <p id="fps-restart-status" role="status"></p>
       <details id="fps-restart-help">
         <summary>Как перезапустить Astra от администратора</summary>
         <ol>

@@ -27,7 +27,7 @@ class Element {
   }
   get firstElementChild() { return this.children[0]; }
   setAttribute() {}
-  addEventListener() {}
+  addEventListener(name, handler) { this[name] = handler; }
 }
 
 const elements = new Map();
@@ -74,3 +74,28 @@ context.sample.fps.permissionDenied = false;
 vm.runInContext('render(sample)', context);
 assert.equal(elements.get('fps-permission-warning').hidden, true);
 console.log('GPU disclosure: open/close state, adapter identity, reorder and removal passed.');
+
+async function testRestart() {
+  const button = elements.get('fps-restart');
+  let calls = 0;
+  let complete;
+  context.astra = { callBackend(method) {
+    assert.equal(method, 'restart_as_admin');
+    calls++;
+    return new Promise(resolve => { complete = resolve; });
+  } };
+  await button.click();
+  assert.equal(calls, 0);
+  context.sample.fps.permissionDenied = true;
+  vm.runInContext('render(sample)', context);
+  const pending = button.click();
+  assert.equal(button.disabled, true);
+  await button.click();
+  assert.equal(calls, 1);
+  complete({accepted: false});
+  await pending;
+  assert.equal(button.disabled, false);
+  assert.match(elements.get('fps-restart-status').textContent, /отменён/);
+  console.log('FPS restart: click guard, duplicate suppression and UAC cancellation passed.');
+}
+testRestart().catch(error => { console.error(error); process.exitCode = 1; });
