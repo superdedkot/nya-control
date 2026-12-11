@@ -47,3 +47,10 @@ class UiTests(unittest.TestCase):
                       'data-glass="off"', '--radius-control', '--control-height',
                       '--field-fill', '--font-sans', 'prefers-reduced-transparency']:
             self.assertIn(token, css)
+
+    def test_fps_restart_instructions_are_inside_initially_hidden_warning(self):
+        page = (ROOT / 'index.html').read_text(encoding='utf-8')
+        warning = re.search(r'<div\b[^>]*id="fps-permission-warning"[^>]*\bhidden\b[^>]*>(.*?)</div>', page, re.S)
+        self.assertIsNotNone(warning)
+        self.assertRegex(warning[1], r'<details id="fps-restart-help">\s*<summary>Как перезапустить Astra от администратора</summary>')
+        self.assertIn('значок в трее', warning[1])

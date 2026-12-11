@@ -42,6 +42,8 @@ astra-plugin dev .
 
 **Права FPS:** полностью завершите Astra, включая трей, и запустите от администратора. Другой вариант — настроенное администратором членство в Performance Log Users с повторным входом в Windows. Плагин не повышает права самостоятельно. Обычный автозапуск Astra не сохраняет повышенный запуск прошлого сеанса.
 
+Если Windows отказывает в доступе к ETW, рядом с предупреждением появится **«Как перезапустить Astra от администратора»**. Этот элемент раскрывает инструкцию, но не закрывает Astra и не запрашивает права сам. CPU, GPU, память и виджет продолжают работать без FPS.
+
 **English setup:** clone this repository, install requirements, download the official PresentMon console executable as `tools/PresentMon.exe`, enable Astra Developer Mode and sideload the source folder. ETW capture requires appropriate Windows privileges. This is a source distribution, not an Astra Store listing.
 
 ## Виджет

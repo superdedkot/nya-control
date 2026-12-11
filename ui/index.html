@@ -14,7 +14,17 @@
   <section class="activity"><div class="section-heading"><h2>Активное приложение</h2><div class="monitor-field"><label for="monitor">Монитор</label> <select id="monitor" disabled></select></div></div>
     <div class="fps"><strong id="fps">—</strong><span>кадров в секунду · FPS</span></div>
     <p class="muted">Номера — порядок дисплеев в этом списке, они могут отличаться от «Определить» в Windows. Выбирайте по названию. Дублируемые выходы показывают один рабочий стол и отслеживают одно активное окно. Разрешение указано в пикселях текущего рабочего режима, без уменьшения из-за масштаба интерфейса.</p>
-    <p id="fps-permission-warning" class="permission-warning" role="alert" hidden>Для измерения FPS нужны права администратора. Полностью закройте Astra, включая значок в трее, и запустите её заново через «Запуск от имени администратора». При обычном автозапуске после перезагрузки эти права не сохраняются.</p>
+    <div id="fps-permission-warning" class="permission-warning" hidden>
+      <p role="status">Windows не разрешила сбор FPS. CPU, GPU, память и виджет продолжают работать без FPS.</p>
+      <details id="fps-restart-help">
+        <summary>Как перезапустить Astra от администратора</summary>
+        <ol>
+          <li>Выйдите из Astra через значок в трее рядом с часами.</li>
+          <li>Найдите Astra в меню «Пуск», выберите «Запуск от имени администратора» и подтвердите запрос Windows.</li>
+        </ol>
+        <p class="muted">Это только для текущего запуска. Настройки автозапуска не меняются.</p>
+      </details>
+    </div>
     <div class="settings-grid"><div class="setting"><label class="switch-row"><input id="overlay-toggle" type="checkbox" role="switch"><span>Виджет поверх окон</span></label>
     <p id="overlay-status" role="status"></p>
     <label class="switch-row"><input id="overlay-locked" type="checkbox" role="switch"><span>🔒 Зафиксировать виджет</span></label>
