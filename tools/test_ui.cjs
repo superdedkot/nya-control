@@ -41,7 +41,7 @@ const document = {
 const context = vm.createContext({document, window: {addEventListener() {}}, console});
 const source = fs.readFileSync(path.join(__dirname, '../ui/app.js'), 'utf8');
 // Avoid starting the asynchronous host poll; call render with controlled samples.
-vm.runInContext(source.replace(/\npoll\(\);\s*$/, '\n'), context);
+vm.runInContext(source.replace(/\nhostThemeReady\.finally\(poll\);\s*$/, '\n'), context);
 context.sample = {
   at: Date.now() / 1000,
   cards: [
@@ -50,6 +50,11 @@ context.sample = {
   ],
 };
 vm.runInContext('render(sample)', context);
+assert.equal(elements.get('status').textContent, '');
+context.sample.status = 'Ошибка сборщика';
+vm.runInContext('render(sample)', context);
+assert.equal(elements.get('status').textContent, context.sample.status);
+delete context.sample.status;
 const first = elements.get('gpu').children[0].children.at(-1);
 const second = elements.get('gpu').children[1].children.at(-1);
 first.open = true;
@@ -98,4 +103,76 @@ async function testRestart() {
   assert.match(elements.get('fps-restart-status').textContent, /отменён/);
   console.log('FPS restart: click guard, duplicate suppression and UAC cancellation passed.');
 }
-testRestart().catch(error => { console.error(error); process.exitCode = 1; });
+async function testWidget() {
+  const elements = new Map();
+  const getElementById = id => {
+    if (!elements.has(id)) elements.set(id, new Element());
+    return elements.get(id);
+  };
+  const preview = {preview: true, active: false, formatId: 'compact', viewId: ''};
+  const active = {preview: false, active: true, formatId: 'list', viewId: ''};
+  const timers = new Map();
+  const events = {};
+  let nextTimer = 0;
+  let update;
+  let subscribed = false;
+  let calls = 0;
+  let opened;
+  const sandbox = {
+    document: {getElementById, createElement: tag => new Element(tag)},
+    window: {addEventListener: (name, handler) => { events[name] = handler; }},
+    setTimeout: callback => { timers.set(++nextTimer, callback); return nextTimer; },
+    clearTimeout: id => timers.delete(id),
+    astra: {
+      async loadUi() {},
+      async callBackend(method) {
+        assert.equal(method, 'widget_snapshot');
+        calls++;
+        return {fresh: true, fps: 42, groups: {cpu: ['CPU 35%'], cores: ['Ядро 1: T1 30%'], vram: ['GPU · VRAM 4 ГиБ']}};
+      },
+      widget: {
+        async getContext() { return preview; },
+        onContextChange(handler) {
+          update = handler;
+          subscribed = true;
+          return () => { subscribed = false; };
+        },
+        async openSurface(id) { opened = id; },
+      },
+    },
+  };
+  await vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../ui/widget.js'), 'utf8'), sandbox);
+  assert.equal(calls, 0);
+  assert.equal(getElementById('fps').textContent, '60.0');
+  assert.equal(getElementById('details').hidden, true);
+  update(active);
+  await new Promise(setImmediate);
+  assert.equal(calls, 1);
+  assert.equal(getElementById('fps').textContent, '42.0');
+  const rows = () => getElementById('metrics').children.map(row => row.textContent);
+  assert.deepEqual(rows(), ['CPU 35%']);
+  assert.equal(getElementById('metrics').hidden, false);
+  update({...active, formatId: 'compact', config: {layout: 'all'}});
+  assert.deepEqual(rows(), ['CPU 35%', 'Ядро 1: T1 30%', 'GPU · VRAM 4 ГиБ']);
+  update({...active, formatId: 'compact', config: {layout: 'custom', fps: false, cpu: false, cores: true}});
+  assert.deepEqual(rows(), ['Ядро 1: T1 30%']);
+  assert.equal(getElementById('fps-row').hidden, true);
+  update(active);
+  assert.deepEqual(rows(), ['CPU 35%']);
+  assert.equal(getElementById('fps-row').hidden, false);
+  assert.equal(calls, 1);
+  await getElementById('details').click();
+  assert.equal(opened, 'details');
+  assert.equal(timers.size, 1);
+  update(preview);
+  assert.equal(timers.size, 0);
+  update(active);
+  await new Promise(setImmediate);
+  assert.equal(calls, 2);
+  events.pagehide();
+  assert.equal(timers.size, 0);
+  assert.equal(subscribed, false);
+  console.log('Desktop widget: preview, polling, details and teardown passed.');
+}
+
+Promise.all([testRestart(), testWidget()]).catch(error => { console.error(error); process.exitCode = 1; });

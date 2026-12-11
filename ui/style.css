@@ -5,10 +5,8 @@
 html, body { margin: 0; background: transparent; }
 body { color-scheme: light dark; --ink: var(--color-text, CanvasText); --surface: var(--color-surface, Canvas); --edge: var(--color-border, color-mix(in srgb, var(--ink) 16%, transparent)); color: var(--ink); font: 14px/1.5 var(--font-sans, system-ui, sans-serif); accent-color: var(--color-accent, Highlight); }
 main { max-width: 1400px; margin: auto; padding: clamp(12px, 3vw, 28px); display: grid; gap: 16px; }
-header, section { border: 1px solid var(--edge); background: var(--surface); border-radius: var(--radius-xl, 20px); padding: 20px; min-width: 0; }
-h1, h2, h3 { margin: 0 0 12px; }
-h1 { font-size: 28px; } h2 { font-size: 20px; } h3 { font-size: 15px; }
-small { font-size: 12px; font-weight: normal; }
+section { border: 1px solid var(--edge); background: var(--surface); border-radius: var(--radius-xl, 20px); padding: 20px; min-width: 0; }
+h2, h3 { margin: 0 0 12px; }
 p { overflow-wrap: anywhere; }
 .muted { color: var(--color-text-muted, var(--ink)); font-size: 12px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 12px; }
@@ -49,14 +47,11 @@ body {
     --entry-fill: var(--overlay);
   }
 }
-header, section { padding: clamp(16px, 2.5vw, 24px); border-color: var(--panel-rim); background: var(--panel-fill); box-shadow: var(--panel-highlight); backdrop-filter: var(--panel-frost); }
-.masthead, .section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-h1, h2, h3 { line-height: 1.3; }
-h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: clamp(24px, 4vw, 30px); margin-bottom: 0; }
+section { padding: clamp(16px, 2.5vw, 24px); border-color: var(--panel-rim); background: var(--panel-fill); box-shadow: var(--panel-highlight); backdrop-filter: var(--panel-frost); }
+.section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+h2, h3 { line-height: 1.3; }
 h2 { font-size: 19px; }
 h3 { font-size: 14px; }
-small, .connection { font-size: 12px; font-weight: 500; padding: 5px 10px; border: 1px solid var(--edge); border-radius: var(--radius-control, var(--radius-md, 10px)); background: var(--overlay); }
-.eyebrow { margin-top: 0; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
 p { margin-block: 8px; }
 p:empty { display: none; }
 .muted, #overlay-status, #recording-status, #cpu-topology, #cpu-temperature { color: var(--muted); font-size: 12px; }

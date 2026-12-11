@@ -47,7 +47,8 @@ class Overlay:
         self.lines = []
         self.settings = settings or OverlaySettings()
         self.options = self.settings.load()
-        self.palette = dict(surface=0x00241F1C, text=0x00FFFFFF, muted=0x00D0D0D0, accent=0x00E5B89B)
+        self.palette = dict(surface=0x00241F1C, text=0x00FFFFFF, muted=0x00D0D0D0,
+                            accent=0x00E5B89B, glass=False)
         self.thread = Thread(target=self.run, daemon=True, name='nya-overlay')
         self.thread.start()
 
@@ -65,7 +66,9 @@ class Overlay:
 
     def set_palette(self, palette):
         if not isinstance(palette, dict) or set(palette) != set(self.palette) or any(
-                type(value) is not int or not 0 <= value <= 0xFFFFFF for value in palette.values()):
+                (key != 'glass' and (type(value) is not int or not 0 <= value <= 0xFFFFFF)) or
+                (key == 'glass' and type(value) is not bool)
+                for key, value in palette.items()):
             raise ValueError('Некорректные цвета виджета')
         with self.lock:
             self.palette = dict(palette)
@@ -101,6 +104,9 @@ class Overlay:
         get_style = bind(user, 'GetWindowLongW', W.LONG, W.HWND, C.c_int)
         set_style = bind(user, 'SetWindowLongW', W.LONG, W.HWND, C.c_int, W.LONG)
         alpha = bind(user, 'SetLayeredWindowAttributes', W.BOOL, W.HWND, W.DWORD, C.c_byte, W.DWORD)
+        dwm = C.WinDLL('dwmapi', use_last_error=True)
+        set_dwm = bind(dwm, 'DwmSetWindowAttribute', C.c_long, W.HWND, W.DWORD,
+                       C.c_void_p, W.DWORD)
         invalidate = bind(user, 'InvalidateRect', W.BOOL, W.HWND, C.POINTER(Rect), W.BOOL)
         begin = bind(user, 'BeginPaint', W.HDC, W.HWND, C.POINTER(Paint))
         end = bind(user, 'EndPaint', W.BOOL, W.HWND, C.POINTER(Paint))
@@ -218,6 +224,14 @@ class Overlay:
                             delete(solid)
                             solid = replacement
                             applied_palette = palette
+                            # DWM backdrop is an enhancement only. Some Windows builds
+                            # reject the attribute for layered popup windows; never let
+                            # that hide the otherwise working FPS overlay.
+                            try:
+                                backdrop = C.c_int(3 if palette['glass'] else 0)
+                                set_dwm(hwnd, 38, C.byref(backdrop), C.sizeof(backdrop))
+                            except (OSError, AttributeError):
+                                pass
                             changed = True
                         if options['opacity'] != applied_opacity:
                             alpha(hwnd, 0, round(options['opacity']*255/100), 2)

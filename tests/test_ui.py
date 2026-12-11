@@ -47,6 +47,20 @@ class UiTests(unittest.TestCase):
                       'data-glass="off"', '--radius-control', '--control-height',
                       '--field-fill', '--font-sans', 'prefers-reduced-transparency']:
             self.assertIn(token, css)
+        self.assertIn("palette.glass", script)
+        self.assertIn('hostThemeReady.finally(poll)', script)
+
+    def test_unsupported_floating_widget_is_not_registered(self):
+        plugin = (ROOT.parent / 'src' / 'plugin.py').read_text(encoding='utf-8')
+        self.assertNotIn('ui_overlay', plugin)
+        self.assertNotIn('overlay.floating', plugin)
+
+    def test_page_uses_target_icon_and_no_duplicate_page_header(self):
+        plugin = (ROOT.parent / 'src' / 'plugin.py').read_text(encoding='utf-8')
+        page = (ROOT / 'index.html').read_text(encoding='utf-8')
+        self.assertIn("icon_svg=PAGE_ICON", plugin)
+        self.assertRegex(page, r'<main>\s*<section class="activity">')
+        self.assertNotIn('<header', page)
 
     def test_fps_restart_instructions_are_inside_initially_hidden_warning(self):
         page = (ROOT / 'index.html').read_text(encoding='utf-8')

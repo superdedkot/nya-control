@@ -6,6 +6,7 @@ const gpuDetails = new Map();
 let savingOverlay = false;
 const overlayKeys = ['fps', 'frame', 'cpu', 'process', 'ram', 'cores', 'gpu', 'vram', 'clocks'];
 let paletteSignature = '';
+let hostThemeReady = Promise.resolve();
 async function syncOverlayPalette() {
   // Canvas resolves host CSS colors (including modern color functions) to RGB.
   const canvas = document.createElement('canvas');
@@ -24,6 +25,11 @@ async function syncOverlayPalette() {
     const rgb = ctx.getImageData(0, 0, 1, 1).data;
     palette[key] = rgb[0] | (rgb[1] << 8) | (rgb[2] << 16);
   }
+  const root = document.documentElement;
+  const style = getComputedStyle(root);
+  const material = root.dataset.material || style.getPropertyValue('--material').trim();
+  const glass = (material === 'glass' || root.dataset.fluent === 'true') && root.dataset.glass !== 'off';
+  palette.glass = glass;
   const signature = JSON.stringify(palette);
   if (signature !== paletteSignature) {
     await astra.callBackend('style_overlay', {palette});
@@ -57,7 +63,7 @@ function memoryRow(label, used, total) {
 }
 function render(data) {
   const stale = !data.at || Date.now() / 1000 - data.at > 5;
-  $('status').textContent = data.status || (stale ? 'Данные устарели' : 'Обновление каждую секунду');
+  $('status').textContent = data.status || (stale ? 'Данные устарели' : '');
   const monitors = data.monitors || [];
   const signature = JSON.stringify(monitors);
   if (signature !== monitorSignature) {
@@ -215,8 +221,8 @@ async function poll() {
   if (!stopped) setTimeout(poll, 1000);
 }
 window.addEventListener('pagehide', () => { stopped = true; });
-// Initialize the full appearance environment and subscribe to host changes.
-window.astra?.loadUi?.({apiVersion: 1}).catch(error => {
+// Initialize the full appearance environment before the first palette sample.
+hostThemeReady = window.astra?.loadUi?.({apiVersion: 1}).catch(error => {
   console.warn('Не удалось загрузить оформление Astra:', error);
-});
-poll();
+}) || Promise.resolve();
+hostThemeReady.finally(poll);

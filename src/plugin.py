@@ -5,12 +5,14 @@ from dataclasses import replace
 from threading import Event, Lock, Thread
 import time
 
-from astra_plugin_sdk import Plugin, ui_call, ui_page
+from astra_plugin_sdk import Field, Plugin, ui_call, ui_page
+from astra_plugin_sdk.capability_types import DesktopWidget, UiContribution, WidgetFormat, WidgetSurface
 from .fps import FpsMonitor
 from .system import Displays, Hardware
 from .overlay import Overlay
 from .sensors import Sensors
-from .summary import cpu_summary
+from .summary import cpu_summary, overlay_lines
+from .overlay_settings import METRICS
 from .recording import Recording
 from .process_usage import ProcessUsage
 from .restart import restart_as_admin
@@ -117,7 +119,17 @@ class Collector:
         self.recording.close()
 
 
-@ui_page('main', 'Nya Control', 'index.html')
+PAGE_ICON = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
+    'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">'
+    '<circle cx="12" cy="12" r="8"/>'
+    '<path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>'
+    '<circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>'
+    '</svg>'
+)
+
+
+@ui_page('main', 'Nya Control', 'index.html', icon_svg=PAGE_ICON)
 class NyaControl(Plugin):
     def __init__(self, collector=None):
         super().__init__()
@@ -125,11 +137,50 @@ class NyaControl(Plugin):
         self.restart_pending = False
 
     async def get_ui_contributions(self):
-        return [replace(page, transparent=True) for page in await super().get_ui_contributions()]
+        pages = [replace(page, transparent=True) for page in await super().get_ui_contributions()]
+        widget = UiContribution.widget('monitor', 'Nya Control', DesktopWidget(
+            repeatable=True,
+            formats=[
+                WidgetFormat(id='compact', label='FPS', url='widget.html',
+                             default_w=2, default_h=2, min_w=2, min_h=2,
+                             min_pixel_width=120, min_pixel_height=90),
+                WidgetFormat(id='list', label='Мониторинг', url='widget.html',
+                             default_w=4, default_h=3, min_w=3, min_h=2,
+                             min_pixel_width=200, min_pixel_height=120),
+            ],
+            surfaces=[WidgetSurface(id='details', label='Мониторинг Nya Control',
+                                    url='widget.html', kind='modal', width=420, height=280)],
+            config_fields=[
+                Field.dropdown('layout', 'Какие показатели показывать', default='auto', options=[
+                    ('auto', 'По формату карточки'), ('all', 'Все показатели'),
+                    ('custom', 'Выбрать показатели'),
+                ]),
+                Field.toggle('fps', 'FPS', default=True),
+                Field.toggle('frame', 'Время кадра и GPU Busy'),
+                Field.toggle('cpu', 'CPU: нагрузка и температура', default=True),
+                Field.toggle('process', 'CPU активного процесса'),
+                Field.toggle('ram', 'Оперативная память', default=True),
+                Field.toggle('cores', 'Все ядра и потоки'),
+                Field.toggle('gpu', 'GPU: нагрузка и температура', default=True),
+                Field.toggle('vram', 'Видеопамять'),
+                Field.toggle('clocks', 'Частоты и мощность GPU'),
+            ],
+        ))
+        return [*pages, replace(widget, icon_svg=PAGE_ICON)]
 
     @ui_call
     async def snapshot(self, **params):
         return self.collector.snapshot() if self.collector else {'status': 'Сборщик не запущен'}
+
+    @ui_call
+    async def widget_snapshot(self):
+        data = self.collector.overlay_snapshot() if self.collector else {}
+        fresh = bool(data.get('at')) and time.time() - data['at'] <= 5
+        fps = data.get('fps') or {}
+        return dict(fresh=fresh, fps=fps.get('value') if fresh else None,
+                    permissionDenied=bool(fps.get('permissionDenied')),
+                    groups={key: overlay_lines(data, {key: True})
+                            for key in METRICS if fresh and key != 'fps'})
 
     @ui_call
     async def set_recording(self, enabled=None, **params):
